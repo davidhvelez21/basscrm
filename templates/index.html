@@ -82,7 +82,7 @@
         </section>
 
         <section class="view" id="view-clients" hidden>
-          <div class="view-heading"><div><div class="eyebrow">CONTACTOS Y SEGUIMIENTO</div><h1>Base de clientes</h1><p>Visualiza, organiza y actualiza cada contacto de tu cartera.</p></div><div class="heading-actions"><button type="button" class="btn secondary admin-only" id="import-btn">↑ Importar CSV</button><button type="button" class="btn secondary admin-only" id="export-btn">↓ Exportar</button><button type="button" class="btn primary" data-action="new-client">+ Nuevo cliente</button></div></div>
+          <div class="view-heading"><div><div class="eyebrow">CONTACTOS Y SEGUIMIENTO</div><h1>Base de clientes</h1><p>Visualiza, organiza y actualiza cada contacto de tu cartera.</p></div><div class="heading-actions"><button type="button" class="btn secondary admin-only" id="import-btn">↑ Importar Excel / CSV</button><button type="button" class="btn secondary admin-only" id="export-btn">↓ Exportar</button><button type="button" class="btn primary" data-action="new-client">+ Nuevo cliente</button></div></div>
           <div class="panel clients-panel"><div class="filters-row"><div class="search-box"><span>⌕</span><input id="client-search" placeholder="Buscar nombre, teléfono, correo o país…" aria-label="Buscar clientes"></div><select id="filter-status" aria-label="Filtrar por estado"></select><select id="filter-agent" class="admin-only" aria-label="Filtrar por trabajador"><option value="">Todos los agentes</option></select></div>
             <div class="table-wrap"><table class="data-table"><thead><tr><th>CLIENTE</th><th>CONTACTO</th><th>PAÍS</th><th>ESTADO</th><th>ASIGNADO A</th><th></th></tr></thead><tbody id="clients-body"></tbody></table></div>
             <div class="table-footer"><span id="clients-counter">0 clientes</span><div class="pagination"><button type="button" id="prev-page">← Anterior</button><span id="page-info">Página 1</span><button type="button" id="next-page">Siguiente →</button></div></div>
@@ -121,7 +121,7 @@
 
   <div id="modal-overlay" class="overlay top-overlay" hidden></div>
   <section id="modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden><div class="modal-top"><div><div class="eyebrow" id="modal-eyebrow">NUEVO REGISTRO</div><h2 id="modal-title">Nuevo cliente</h2></div><button id="close-modal" class="icon-btn" aria-label="Cerrar" type="button">×</button></div><div id="modal-body"></div></section>
-  <input id="csv-file" type="file" accept=".csv,text/csv" hidden>
+  <input id="csv-file" type="file" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple hidden>
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 </body>
 </html>

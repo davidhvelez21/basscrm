@@ -184,9 +184,27 @@ function registerEvents(){
  try{await api('/api/me/password',{method:'POST',body:d});e.currentTarget.reset();state.user.must_change_password=0;$('#password-warning').hidden=true;notify('Contraseña actualizada correctamente.')}catch(err){notify(err.message,true)}});
  $('#export-btn').addEventListener('click',()=>{window.location.assign('/api/export')});
  $('#import-btn').addEventListener('click',()=>$('#csv-file').click());
- $('#csv-file').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;e.target.value='';
- if(file.size>2*1024*1024){notify('El CSV no puede superar 2 MB.',true);return}
- if(!window.confirm('¿Importar este CSV a BassCRM? Columnas sugeridas: nombre, telefono, correo, pais, campana, estado, asignado. Se omitirán registros repetidos según teléfono o correo.'))return;
- try{let content=await file.text();const r=await api('/api/import',{method:'POST',body:{csv:content}});await refreshEverything();navigate('clients');notify(`Importados ${r.inserted} clientes. Omitidos: ${r.skipped}.`)}catch(err){notify(err.message,true)}});
+ const readAsDataURL=file=>new Promise((ok,ko)=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.onerror=()=>ko(new Error('No se pudo leer el archivo.'));fr.readAsDataURL(file)});
+ $('#csv-file').addEventListener('change',async e=>{const files=Array.from(e.target.files||[]);e.target.value='';if(!files.length)return;
+ const names=files.map(f=>f.name).join(', ');
+ if(!window.confirm(`¿Importar a BassCRM: ${names}?\n\nExcel (.xlsx): detecta solo las columnas de nombre, correo, teléfono, país y descripción (la descripción se guarda como comentario). La campaña será el nombre del archivo y los clientes quedan sin asignar.\nCSV: columnas nombre, telefono, correo, pais, campana, estado, asignado.\n\nSe omiten los repetidos.`))return;
+ let total=0,skipped=0;const msgs=[];
+ for(const file of files){
+  try{
+   if(/\.xlsx$/i.test(file.name)){
+    if(file.size>10*1024*1024)throw new Error('pesa más de 10 MB');
+    const r=await api('/api/import-xlsx',{method:'POST',body:{filename:file.name,data:await readAsDataURL(file)}});
+    total+=r.inserted;skipped+=r.skipped;msgs.push(`${file.name}: ${r.inserted} nuevos, ${r.skipped} repetidos (columnas: ${r.columns.join(', ')})`);
+   }else{
+    if(file.size>2*1024*1024)throw new Error('el CSV no puede superar 2 MB');
+    const r=await api('/api/import',{method:'POST',body:{csv:await file.text()}});
+    total+=r.inserted;skipped+=r.skipped;msgs.push(`${file.name}: ${r.inserted} nuevos, ${r.skipped} omitidos`);
+   }
+  }catch(err){msgs.push(`${file.name}: ERROR — ${err.message}`)}
+ }
+ await refreshEverything();navigate('clients');
+ notify(`Importados ${total} clientes. Omitidos: ${skipped}.`,msgs.some(m=>m.includes('ERROR')));
+ window.alert('Resultado de la importación:\n\n'+msgs.join('\n'));
+ });
 }
 registerEvents();boot();

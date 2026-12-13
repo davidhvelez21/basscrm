@@ -172,6 +172,125 @@ def email_valid(value):
     return not value or bool(re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+', value))
 
 
+# ---------- Importación de Excel (.xlsx) sin dependencias externas ----------
+XLSX_NS = '{http://schemas.openxmlformats.org/spreadsheetml/2006/main}'
+XLSX_MAX_XML = 40 * 1024 * 1024  # límite de XML descomprimido (protección contra zip bomb)
+XLSX_HEADERS = {
+    'full_name': ('nombre', 'nombres', 'fullname', 'name', 'cliente', 'nombrecompleto', 'nombreyapellido', 'contacto', 'lead'),
+    'email': ('correo', 'email', 'mail', 'correoelectronico', 'emailaddress'),
+    'phone': ('telefono', 'phone', 'numero', 'celular', 'movil', 'whatsapp', 'tel', 'phonenumber'),
+    'country': ('pais', 'country'),
+    'campaign': ('campana', 'campaign', 'fuente', 'origen'),
+    'status': ('estado', 'status'),
+    'note': ('description', 'descripcion', 'notas', 'nota', 'comentario', 'comentarios', 'observaciones', 'info', 'detalles'),
+}
+
+
+def _xlsx_xml(z, name):
+    info = z.getinfo(name)
+    if info.file_size > XLSX_MAX_XML:
+        fail(400, 'El Excel es demasiado grande.')
+    raw = z.read(name)
+    if b'<!DOCTYPE' in raw[:2000] or b'<!ENTITY' in raw:
+        fail(400, 'Excel inválido.')
+    import xml.etree.ElementTree as ET
+    return ET.fromstring(raw)
+
+
+def read_xlsx_rows(blob):
+    """Devuelve las filas (listas de texto) de la primera hoja del Excel."""
+    import zipfile
+    try:
+        z = zipfile.ZipFile(io.BytesIO(blob))
+        names = z.namelist()
+        shared = []
+        if 'xl/sharedStrings.xml' in names:
+            for si in _xlsx_xml(z, 'xl/sharedStrings.xml').findall(XLSX_NS + 'si'):
+                shared.append(''.join(t.text or '' for t in si.iter(XLSX_NS + 't')))
+        sheets = sorted((n for n in names if re.fullmatch(r'xl/worksheets/sheet\d+\.xml', n)),
+                        key=lambda n: int(re.search(r'(\d+)\.xml$', n).group(1)))
+        if not sheets:
+            fail(400, 'El Excel no tiene hojas.')
+        rows = []
+        for r in _xlsx_xml(z, sheets[0]).iter(XLSX_NS + 'row'):
+            row = {}
+            for c in r.findall(XLSX_NS + 'c'):
+                ref = re.match(r'[A-Z]+', c.get('r', 'A'))
+                col = 0
+                for ch in ref.group():
+                    col = col * 26 + ord(ch) - 64
+                t, v = c.get('t'), c.find(XLSX_NS + 'v')
+                if t == 's' and v is not None:
+                    val = shared[int(v.text)]
+                elif t == 'inlineStr':
+                    val = ''.join(x.text or '' for x in c.iter(XLSX_NS + 't'))
+                else:
+                    val = v.text if v is not None and v.text else ''
+                    if re.fullmatch(r'\d+\.0', val):
+                        val = val[:-2]
+                    elif re.fullmatch(r'\d(\.\d+)?E\+\d+', val):  # teléfonos guardados como número científico
+                        val = str(int(float(val)))
+                row[col - 1] = str(val).strip()
+            if any(row.values()):
+                rows.append([row.get(i, '') for i in range(max(row) + 1)])
+            if len(rows) > 5001:
+                fail(400, 'Máximo 5000 clientes por importación.')
+        return rows
+    except (zipfile.BadZipFile, KeyError, ValueError, IndexError):
+        fail(400, 'No se pudo leer el archivo. Asegúrate de que sea un Excel .xlsx.')
+
+
+def _norm_header(s):
+    return re.sub(r'[^a-z0-9]', '', str(s).lower().translate(str.maketrans('áéíóúüñ', 'aeiouun')))
+
+
+def detect_xlsx_columns(rows):
+    """Devuelve (mapa campo->columna, filas de datos). Funciona con o sin fila de encabezados."""
+    if not rows:
+        return {}, []
+    width = max(len(r) for r in rows)
+    header = [_norm_header(c) for c in rows[0]]
+    mapping = {}
+    for field, opts in XLSX_HEADERS.items():
+        for i, h in enumerate(header):
+            if h in opts and i not in mapping.values():
+                mapping[field] = i
+                break
+    if any(k in mapping for k in ('full_name', 'email', 'phone')):
+        return mapping, rows[1:]
+    # Sin encabezados: deducir cada columna por su contenido
+    sample = rows[:200]
+    def ratio(i, test):
+        vals = [r[i] for r in sample if i < len(r) and r[i]]
+        return (sum(1 for v in vals if test(v)) / len(vals)) if vals else 0, vals
+    is_email = lambda v: bool(re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+', v))
+    is_phone = lambda v: bool(re.fullmatch(r'\+?[\d\s\-().]{7,20}', v)) and 7 <= len(re.sub(r'\D', '', v)) <= 15
+    is_country = lambda v: bool(re.fullmatch(r'[A-Za-z]{2,3}', v))
+    free = []
+    for i in range(width):
+        r_email, vals = ratio(i, is_email)
+        if not vals:
+            continue
+        if r_email > 0.6 and 'email' not in mapping:
+            mapping['email'] = i; continue
+        if ratio(i, is_phone)[0] > 0.6 and 'phone' not in mapping:
+            mapping['phone'] = i; continue
+        if ratio(i, is_country)[0] > 0.8 and 'country' not in mapping:
+            mapping['country'] = i; continue
+        free.append((i, sum(len(v) for v in vals) / len(vals)))
+    free.sort(key=lambda x: x[1])
+    if free:
+        mapping['full_name'] = free[0][0]
+    if len(free) > 1:
+        mapping['note'] = free[-1][0]
+    return mapping, rows
+
+
+def tidy_note(text):
+    text = str(text or '').replace('_', ' ').replace(' | ', '\n')
+    return re.sub(r'[ \t]+', ' ', text).strip()[:3000]
+
+
 def clean_password(v):
     if not isinstance(v, str) or len(v) < 8 or len(v) > 128 or not re.search('[A-Za-z]', v) or not re.search('[0-9]', v):
         fail(400, 'La contraseña debe tener al menos 8 caracteres, una letra y un número.')
@@ -663,6 +782,47 @@ class CRMHandler(BaseHTTPRequestHandler):
                         inserted+=1
                 self.send_json({'inserted':inserted,'skipped':skipped})
             except csv.Error: fail(400,'Error al leer el CSV.')
+            return
+        if path=='/api/import-xlsx' and method=='POST':
+            if not is_admin: fail(403,'Solo el administrador puede importar bases de datos.')
+            d=self.body_json(maxsize=14*1024*1024)
+            import base64, binascii
+            try: blob=base64.b64decode(str(d.get('data','')).split(',')[-1], validate=True)
+            except (binascii.Error, ValueError): fail(400,'Archivo inválido.')
+            if not blob or len(blob)>10*1024*1024: fail(400,'El Excel debe pesar menos de 10 MB.')
+            filename=clean(d.get('filename'),'Archivo',200)
+            default_campaign=clean(re.sub(r'\.xlsx$','',filename,flags=re.I),'Campaña',150)
+            mapping,rows=detect_xlsx_columns(read_xlsx_rows(blob))
+            if not any(k in mapping for k in ('full_name','email','phone')):
+                fail(400,'No encontré columnas de nombre, correo o teléfono en el Excel.')
+            def cell(row,field):
+                i=mapping.get(field)
+                return row[i].strip() if i is not None and i<len(row) else ''
+            inserted=dup=0
+            with db_open() as db:
+                emails={r[0].lower() for r in db.execute("SELECT email FROM clients WHERE archived=0 AND email<>''")}
+                phones={r[0] for r in db.execute("SELECT phone FROM clients WHERE archived=0 AND phone<>''")}
+                for row in rows:
+                    name=cell(row,'full_name')[:150]; em=cell(row,'email')[:150]; phone=cell(row,'phone')[:45]
+                    if not name and not em and not phone: continue
+                    if em and not email_valid(em): em=''
+                    if not name: name=em or phone
+                    if (em and em.lower() in emails) or (not em and phone and phone in phones):
+                        dup+=1; continue
+                    status=cell(row,'status')
+                    if status not in STATUSES: status='Nuevo'
+                    now=utc_now()
+                    cur=db.execute('''INSERT INTO clients(full_name,phone,email,country,campaign,status,assigned_to,created_by,created_at,updated_at)
+                                      VALUES(?,?,?,?,?,?,NULL,?,?,?)''',
+                                   (name,phone,em,cell(row,'country')[:100],(cell(row,'campaign') or default_campaign)[:150],status,uid,now,now))
+                    note=tidy_note(cell(row,'note'))
+                    if note:
+                        db.execute('INSERT INTO comments(client_id,author_id,body,is_private,created_at) VALUES(?,?,?,0,?)',(cur.lastrowid,uid,note,now))
+                    if em: emails.add(em.lower())
+                    if phone: phones.add(phone)
+                    inserted+=1
+            labels={'full_name':'nombre','email':'correo','phone':'teléfono','country':'país','campaign':'campaña','status':'estado','note':'descripción'}
+            self.send_json({'inserted':inserted,'skipped':dup,'columns':[labels[k] for k in labels if k in mapping]})
             return
         fail(404,'Endpoint no encontrado.')
 
