@@ -1,0 +1,17 @@
+BASSCRM - INICIO RÁPIDO EN WINDOWS
+=================================
+1. Extrae la carpeta BassCRM.
+2. Haz doble clic en iniciar_basscrm.bat.
+3. Si no se abre el navegador, entra a http://127.0.0.1:8000
+4. Usuario inicial: david
+5. Contraseña inicial: 1234
+6. Cambia esa contraseña en Mi perfil antes de usarlo en internet.
+7. Crea trabajadores en Mi equipo y asígnales clientes desde Clientes.
+
+La base se guarda automáticamente en la carpeta data.
+Para respaldarla, abre PowerShell en esta carpeta y usa: py backup.py
+Para cerrar el servidor, cierra la ventana "BassCRM - servidor".
+
+NOTA: http://127.0.0.1:8000 solo es accesible en tu computador.
+Para publicar basscrm.com o un subdominio hay que adquirir el dominio,
+alojar el servidor, configurar SSL/HTTPS y seguridad adicional.

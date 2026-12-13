@@ -1,0 +1,8 @@
+ANTES DE PUBLICAR BASSCRM EN INTERNET
+------------------------------------
+- Cambiar la contraseña inicial david/1234 desde Mi perfil.
+- Configurar HTTPS con proxy inverso y BASSCRM_COOKIE_SECURE=1.
+- No publicar directamente el servidor Python integrado en el puerto 8000.
+- Configurar copias de seguridad, control de acceso a base y firewall.
+- Revisar los requisitos de privacidad de datos personales y avisos de consentimiento.
+- Este paquete es una aplicación funcional para uso local / piloto, no un hosting público listo.

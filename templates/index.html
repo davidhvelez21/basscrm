@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="BassCRM — plataforma privada de gestión de clientes, equipos y citas.">
+  <title>BassCRM | Gestión inteligente de clientes</title>
+  <link rel="stylesheet" href="/static/css/app.css">
+  <script src="/static/js/app.js" defer></script>
+</head>
+<body>
+  <div id="loading" class="loading-screen"><div class="spinner"></div><p>Preparando BassCRM…</p></div>
+
+  <main id="login-screen" class="login-screen" hidden>
+    <section class="login-hero">
+      <div class="login-brand"><div class="brand-mark">B</div><span>Bass<span class="brand-accent">CRM</span></span></div>
+      <div class="login-copy">
+        <div class="eyebrow light">PLATAFORMA DE GESTIÓN COMERCIAL</div>
+        <h1>Tu equipo.<br>Tus clientes.<br><em>Un solo lugar.</em></h1>
+        <p>Organiza contactos, da seguimiento a cada oportunidad y agenda las próximas conversaciones con tu equipo.</p>
+        <div class="login-features"><span>✓ Gestión por agente</span><span>✓ Historial centralizado</span><span>✓ Agenda de citas</span></div>
+      </div>
+      <div class="login-foot">BassCRM · Acceso privado para tu equipo</div>
+    </section>
+    <section class="login-form-wrap">
+      <form id="login-form" class="login-card">
+        <div class="mobile-logo"><div class="brand-mark">B</div><strong>BassCRM</strong></div>
+        <div class="login-icon">↗</div>
+        <h2>Bienvenido de nuevo</h2>
+        <p class="subtle">Ingresa tus credenciales para acceder a tu espacio de trabajo.</p>
+        <label for="login-username">Nombre de usuario</label>
+        <input id="login-username" name="username" autocomplete="username" placeholder="Tu usuario" required>
+        <label for="login-password">Contraseña</label>
+        <div class="password-wrap"><input id="login-password" name="password" type="password" autocomplete="current-password" placeholder="Tu contraseña" required><button id="toggle-password" type="button" aria-label="Mostrar contraseña">Ver</button></div>
+        <p id="login-error" class="form-error" role="alert" hidden></p>
+        <button type="submit" class="btn primary login-submit">Entrar a BassCRM <span>→</span></button>
+        <p class="secure-note">◈ Sesión privada · Datos almacenados en tu servidor</p>
+      </form>
+    </section>
+  </main>
+
+  <div id="app" class="app-layout" hidden>
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand"><div class="brand-mark">B</div><div><strong>Bass<span>CRM</span></strong><small>Workspace</small></div></div>
+      <div class="sidebar-label">MENÚ PRINCIPAL</div>
+      <nav class="nav" aria-label="Principal">
+        <button type="button" class="nav-link active" data-view="dashboard"><span class="nav-icon">▦</span> Resumen <span class="nav-dot"></span></button>
+        <button type="button" class="nav-link" data-view="clients"><span class="nav-icon">☷</span> Clientes</button>
+        <button type="button" class="nav-link" data-view="appointments"><span class="nav-icon">▤</span> Agenda de citas</button>
+        <button type="button" class="nav-link admin-only" data-view="team"><span class="nav-icon">♧</span> Mi equipo</button>
+      </nav>
+      <div class="sidebar-label secondary-label">CUENTA</div>
+      <nav class="nav"><button type="button" class="nav-link" data-view="profile"><span class="nav-icon">◎</span> Mi perfil</button></nav>
+      <div class="sidebar-bottom">
+        <div class="sidebar-tip"><div class="tip-symbol">✦</div><strong>Cada contacto cuenta</strong><p>Actualiza el estado y registra el siguiente paso con tus clientes.</p></div>
+        <button id="logout" class="logout-btn" type="button">↪ <span>Cerrar sesión</span></button>
+        <div class="sidebar-profile"><div id="side-avatar" class="avatar">D</div><div class="user-mini"><strong id="side-name">David</strong><span id="side-role">Administrador</span></div><span class="online-dot"></span></div>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left"><button class="mobile-menu" id="menu-toggle" type="button" aria-label="Abrir menú">☰</button><div><div class="breadcrumb">ESPACIO DE TRABAJO <span>/</span> <b id="breadcrumb-title">Resumen</b></div><h2 id="page-title">Panel general</h2></div></div>
+        <div class="topbar-actions"><span class="today" id="today-label"></span><div class="separator"></div><div id="top-avatar" class="avatar avatar-top">D</div><span class="top-user" id="top-user">David</span></div>
+      </header>
+      <div id="password-warning" class="security-warning" hidden><span>!</span><div><strong>Protege tu cuenta.</strong> Estás usando una contraseña inicial o restablecida. Cámbiala en <button type="button" data-view="profile">Mi perfil</button> antes de publicar este CRM en internet.</div></div>
+      <div class="content">
+        <section class="view" id="view-dashboard">
+          <div class="welcome-card"><div><div class="eyebrow">TU CENTRO DE OPERACIONES</div><h1 id="welcome-name">Bienvenido a BassCRM</h1><p>Organiza los clientes, mantén el seguimiento al día y no pierdas ninguna oportunidad.</p><button class="btn white" type="button" data-action="new-client">+ Añadir cliente</button></div><div class="hero-art" aria-hidden="true"><div class="art-circle large"></div><div class="art-circle small"></div><div class="art-float art-one"><span>↗</span><strong>Clientes</strong><small>En un solo lugar</small></div><div class="art-float art-two"><span>✓</span><small>Seguimiento activo</small></div></div></div>
+          <div class="section-heading"><div><h3>Indicadores del equipo</h3><p>Resumen actualizado de la base de clientes.</p></div><span class="date-pill" id="dashboard-date"></span></div>
+          <div class="stats-grid">
+            <div class="stat-card"><div class="stat-icon indigo">◫</div><span>Clientes totales</span><strong id="stat-total">0</strong><small>Base de contactos</small></div>
+            <div class="stat-card"><div class="stat-icon emerald">◉</div><span>Potenciales</span><strong id="stat-potencial">0</strong><small>Oportunidades activas</small></div>
+            <div class="stat-card"><div class="stat-icon orange">↶</div><span>Call Back</span><strong id="stat-callback">0</strong><small>Para volver a contactar</small></div>
+            <div class="stat-card"><div class="stat-icon blue">▤</div><span>Citas en 24 horas</span><strong id="stat-appointments">0</strong><small>Próximos compromisos</small></div>
+          </div>
+          <div class="dashboard-columns">
+            <div class="panel"><div class="panel-heading"><div><h3>Próximas citas</h3><p>Seguimientos y reuniones programadas</p></div><button type="button" data-view="appointments" class="text-btn">Ver agenda →</button></div><div id="dash-appointments" class="appointment-preview"></div></div>
+            <div class="panel"><div class="panel-heading"><div><h3>Distribución de estados</h3><p>Tu actividad comercial</p></div></div><div id="status-summary" class="status-summary"></div></div>
+          </div>
+        </section>
+
+        <section class="view" id="view-clients" hidden>
+          <div class="view-heading"><div><div class="eyebrow">CONTACTOS Y SEGUIMIENTO</div><h1>Base de clientes</h1><p>Visualiza, organiza y actualiza cada contacto de tu cartera.</p></div><div class="heading-actions"><button type="button" class="btn secondary admin-only" id="import-btn">↑ Importar CSV</button><button type="button" class="btn secondary admin-only" id="export-btn">↓ Exportar</button><button type="button" class="btn primary" data-action="new-client">+ Nuevo cliente</button></div></div>
+          <div class="panel clients-panel"><div class="filters-row"><div class="search-box"><span>⌕</span><input id="client-search" placeholder="Buscar nombre, teléfono, correo o país…" aria-label="Buscar clientes"></div><select id="filter-status" aria-label="Filtrar por estado"></select><select id="filter-agent" class="admin-only" aria-label="Filtrar por trabajador"><option value="">Todos los agentes</option></select></div>
+            <div class="table-wrap"><table class="data-table"><thead><tr><th>CLIENTE</th><th>CONTACTO</th><th>PAÍS</th><th>ESTADO</th><th>ASIGNADO A</th><th></th></tr></thead><tbody id="clients-body"></tbody></table></div>
+            <div class="table-footer"><span id="clients-counter">0 clientes</span><div class="pagination"><button type="button" id="prev-page">← Anterior</button><span id="page-info">Página 1</span><button type="button" id="next-page">Siguiente →</button></div></div>
+          </div>
+        </section>
+
+        <section class="view" id="view-appointments" hidden>
+          <div class="view-heading"><div><div class="eyebrow">PLANIFICACIÓN</div><h1>Agenda de citas</h1><p>Consulta compromisos del equipo y organiza los próximos seguimientos.</p></div></div>
+          <div class="panel"><div class="panel-heading"><div><h3>Todas las citas</h3><p>Los horarios se muestran en la zona horaria de tu dispositivo.</p></div><select id="appointment-filter" aria-label="Filtrar citas"><option value="scheduled">Programadas</option><option value="all">Todas</option><option value="completed">Finalizadas</option><option value="cancelled">Canceladas</option></select></div><div id="appointments-list" class="appointments-list"></div></div>
+        </section>
+
+        <section class="view" id="view-team" hidden>
+          <div class="view-heading"><div><div class="eyebrow">CONTROL DE EQUIPO</div><h1>Mi equipo</h1><p>Crea perfiles para trabajadores y reparte las carteras de clientes.</p></div><button type="button" class="btn primary" data-action="new-agent">+ Nuevo trabajador</button></div>
+          <div id="team-list" class="team-grid"></div>
+          <div class="team-help"><strong>Asignar clientes</strong><p>Entra a <b>Clientes</b>, abre una ficha y cambia “Asignado a”. Los trabajadores solo pueden acceder a los clientes asignados a su perfil. Los comentarios privados solo los ve su autor.</p></div>
+        </section>
+
+        <section class="view" id="view-profile" hidden>
+          <div class="view-heading"><div><div class="eyebrow">TU ESPACIO</div><h1>Mi perfil</h1><p>Datos de tu cuenta y seguridad de acceso.</p></div></div>
+          <div class="profile-grid"><div class="panel profile-card"><div id="profile-avatar" class="profile-avatar">D</div><h2 id="profile-name">David</h2><p id="profile-role">Administrador</p><div class="profile-line"><span>Usuario</span><strong id="profile-username">david</strong></div><div class="profile-line"><span>Correo electrónico</span><strong id="profile-email">—</strong></div><div class="profile-line"><span>Clientes asignados</span><strong id="profile-client-count">0</strong></div></div>
+            <div class="panel password-panel"><div class="panel-heading"><div><h3>Cambiar contraseña</h3><p>Usa al menos 8 caracteres con letras y números.</p></div></div><form id="password-form" class="stack-form"><label for="current-password">Contraseña actual</label><input id="current-password" type="password" name="current_password" autocomplete="current-password" required><label for="new-password">Nueva contraseña</label><input id="new-password" type="password" name="new_password" autocomplete="new-password" minlength="8" required><label for="confirm-password">Repetir nueva contraseña</label><input id="confirm-password" type="password" name="confirm_password" autocomplete="new-password" required><button type="submit" class="btn primary">Actualizar contraseña</button></form></div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <div id="drawer-overlay" class="overlay" hidden></div>
+  <aside id="client-drawer" class="client-drawer" aria-label="Ficha del cliente" hidden><div class="drawer-head"><div><div class="eyebrow">EXPEDIENTE COMERCIAL</div><h2 id="drawer-title">Ficha del cliente</h2><p id="drawer-subtitle"></p></div><button id="close-drawer" class="icon-btn" aria-label="Cerrar ficha" type="button">×</button></div>
+    <div class="drawer-scroll"><div class="drawer-tabs"><button type="button" class="drawer-tab active" data-tab="information">Información</button><button type="button" class="drawer-tab" data-tab="comments">Comentarios <span id="comment-total">0</span></button><button type="button" class="drawer-tab" data-tab="dates">Citas <span id="date-total">0</span></button></div>
+      <div id="tab-information" class="drawer-pane"><form id="edit-client-form" class="stack-form two-cols"><label>Nombre completo<input name="full_name" required maxlength="150"></label><label>Teléfono<input name="phone" type="tel" maxlength="45"></label><label>Correo electrónico<input name="email" type="email" maxlength="150"></label><label>País<input name="country" maxlength="100"></label><label>Campaña<input name="campaign" maxlength="150"></label><label>Estado<select name="status" class="status-select"></select></label><label class="admin-only wide">Asignado a<select name="assigned_to" class="agent-select"></select></label><div class="wide form-actions"><button class="btn primary" type="submit">Guardar cambios</button><button class="btn danger-soft admin-only" type="button" id="archive-client">Archivar cliente</button></div></form></div>
+      <div id="tab-comments" class="drawer-pane" hidden><div class="drawer-section-heading"><h3>Historial de comentarios</h3><p>Registra cada llamada y el siguiente paso.</p></div><form id="comment-form" class="comment-form"><textarea name="body" placeholder="Escribe el resultado de la llamada, observaciones o próximos pasos…" rows="4" maxlength="3000" required></textarea><label class="checkbox-label"><input type="checkbox" name="is_private"> Comentario personal (solo visible para mí)</label><button class="btn primary" type="submit">+ Guardar comentario</button></form><div id="comments-list" class="comments-list"></div></div>
+      <div id="tab-dates" class="drawer-pane" hidden><div class="drawer-section-heading"><h3>Programar cita</h3><p>Fecha y hora local; el sistema guarda la hora universal para tu equipo.</p></div><form id="appointment-form" class="stack-form"><label>Asunto<input name="title" placeholder="Ej. Llamada de seguimiento" maxlength="180" required></label><label>Fecha y hora<input name="starts_at_local" type="datetime-local" required></label><label class="admin-only">Trabajador responsable<select name="user_id" class="agent-select"></select></label><button class="btn primary" type="submit">+ Agendar cita</button></form><div class="drawer-section-heading with-margin"><h3>Historial de citas</h3></div><div id="client-appointments" class="client-dates-list"></div></div>
+    </div>
+  </aside>
+
+  <div id="modal-overlay" class="overlay top-overlay" hidden></div>
+  <section id="modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden><div class="modal-top"><div><div class="eyebrow" id="modal-eyebrow">NUEVO REGISTRO</div><h2 id="modal-title">Nuevo cliente</h2></div><button id="close-modal" class="icon-btn" aria-label="Cerrar" type="button">×</button></div><div id="modal-body"></div></section>
+  <input id="csv-file" type="file" accept=".csv,text/csv" hidden>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

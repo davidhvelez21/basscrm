@@ -1,0 +1,2 @@
+# BassCRM solo usa la biblioteca estándar de Python: no hay dependencias.
+# Este archivo existe para que Railway detecte que es un proyecto Python.

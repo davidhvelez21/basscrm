@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+data/
+backups/
+credenciales.txt
+.DS_Store
