@@ -247,7 +247,7 @@ def _norm_header(s):
 def detect_xlsx_columns(rows):
     """Devuelve (mapa campo->columna, filas de datos). Funciona con o sin fila de encabezados."""
     if not rows:
-        return {}, []
+        return {}, [], None
     width = max(len(r) for r in rows)
     header = [_norm_header(c) for c in rows[0]]
     mapping = {}
@@ -257,7 +257,7 @@ def detect_xlsx_columns(rows):
                 mapping[field] = i
                 break
     if any(k in mapping for k in ('full_name', 'email', 'phone')):
-        return mapping, rows[1:]
+        return mapping, rows[1:], [str(c).strip() for c in rows[0]]
     # Sin encabezados: deducir cada columna por su contenido
     sample = rows[:200]
     def ratio(i, test):
@@ -283,7 +283,7 @@ def detect_xlsx_columns(rows):
         mapping['full_name'] = free[0][0]
     if len(free) > 1:
         mapping['note'] = free[-1][0]
-    return mapping, rows
+    return mapping, rows, None
 
 
 def tidy_note(text):
@@ -792,12 +792,22 @@ class CRMHandler(BaseHTTPRequestHandler):
             if not blob or len(blob)>10*1024*1024: fail(400,'El Excel debe pesar menos de 10 MB.')
             filename=clean(d.get('filename'),'Archivo',200)
             default_campaign=clean(re.sub(r'\.xlsx$','',filename,flags=re.I),'Campaña',150)
-            mapping,rows=detect_xlsx_columns(read_xlsx_rows(blob))
+            mapping,rows,headers=detect_xlsx_columns(read_xlsx_rows(blob))
             if not any(k in mapping for k in ('full_name','email','phone')):
                 fail(400,'No encontré columnas de nombre, correo o teléfono en el Excel.')
             def cell(row,field):
                 i=mapping.get(field)
                 return row[i].strip() if i is not None and i<len(row) else ''
+            used=set(mapping.values())
+            def extras(row):
+                # Todo lo que no es nombre/correo/teléfono/país/campaña/estado se guarda en el comentario
+                out=[]
+                for i,v in enumerate(row):
+                    v=v.strip()
+                    if i in used or not v: continue
+                    label=(headers[i] if headers and i<len(headers) and headers[i] else '')
+                    out.append(f'{label}: {v}' if label else v)
+                return out
             inserted=dup=0
             with db_open() as db:
                 emails={r[0].lower() for r in db.execute("SELECT email FROM clients WHERE archived=0 AND email<>''")}
@@ -815,14 +825,17 @@ class CRMHandler(BaseHTTPRequestHandler):
                     cur=db.execute('''INSERT INTO clients(full_name,phone,email,country,campaign,status,assigned_to,created_by,created_at,updated_at)
                                       VALUES(?,?,?,?,?,?,NULL,?,?,?)''',
                                    (name,phone,em,cell(row,'country')[:100],(cell(row,'campaign') or default_campaign)[:150],status,uid,now,now))
-                    note=tidy_note(cell(row,'note'))
+                    note=tidy_note('\n'.join(p for p in [cell(row,'note')]+extras(row) if p))
                     if note:
                         db.execute('INSERT INTO comments(client_id,author_id,body,is_private,created_at) VALUES(?,?,?,0,?)',(cur.lastrowid,uid,note,now))
                     if em: emails.add(em.lower())
                     if phone: phones.add(phone)
                     inserted+=1
             labels={'full_name':'nombre','email':'correo','phone':'teléfono','country':'país','campaign':'campaña','status':'estado','note':'descripción'}
-            self.send_json({'inserted':inserted,'skipped':dup,'columns':[labels[k] for k in labels if k in mapping]})
+            cols=[labels[k] for k in labels if k in mapping]
+            n_extra=len({i for r in rows[:200] for i,v in enumerate(r) if v.strip() and i not in used})
+            if n_extra: cols.append(f'{n_extra} columna(s) más como comentario')
+            self.send_json({'inserted':inserted,'skipped':dup,'columns':cols})
             return
         fail(404,'Endpoint no encontrado.')
 

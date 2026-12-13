@@ -150,7 +150,7 @@ function registerEvents(){
  $('#menu-toggle').addEventListener('click',()=>$('#sidebar').classList.toggle('open'));
  document.addEventListener('click',async e=>{
   const nav=e.target.closest('[data-view]');if(nav){navigate(nav.dataset.view);return}
-  const act=e.target.closest('[data-action]');if(act){if(act.dataset.action==='new-client')newClientModal();if(act.dataset.action==='new-agent')newAgentModal();return}
+  const act=e.target.closest('[data-action]');if(act){if(act.dataset.action==='new-client')newClientModal();if(act.dataset.action==='new-agent')newAgentModal();if(act.dataset.action==='upload-leads')$('#csv-file').click();return}
   const client=e.target.closest('[data-open-client]');if(client){e.preventDefault();await openClient(Number(client.dataset.openClient));return}
   const agent=e.target.closest('[data-edit-user]');if(agent){editAgentModal(Number(agent.dataset.editUser));return}
   const reset=e.target.closest('[data-reset-user]');if(reset){resetAgentModal(Number(reset.dataset.resetUser));return}
