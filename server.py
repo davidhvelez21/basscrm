@@ -130,7 +130,13 @@ def init_database():
         db.execute('DELETE FROM sessions WHERE expires_at < ?', (int(time.time()),))
         if db.execute('SELECT COUNT(*) FROM users').fetchone()[0] == 0:
             initial = os.getenv('BASSCRM_ADMIN_PASSWORD', '')
-            if initial:
+            initial_hash = os.getenv('BASSCRM_ADMIN_PASSWORD_HASH', '').strip()
+            if initial_hash.startswith('pbkdf2_sha256$') and initial_hash.count('$') == 3:
+                # Despliegue en la nube: se entrega solo el hash, nunca la contraseña en claro.
+                db.execute('INSERT INTO users(username,full_name,role,password_hash,must_change_password,created_at) VALUES(?,?,?,?,0,?)',
+                           ('david', 'David', 'admin', initial_hash, utc_now()))
+                print('Cuenta inicial: david (hash tomado de BASSCRM_ADMIN_PASSWORD_HASH).')
+            elif initial:
                 # Despliegue en la nube: contraseña inicial fuerte definida por variable de entorno.
                 clean_password(initial)
                 db.execute('INSERT INTO users(username,full_name,role,password_hash,must_change_password,created_at) VALUES(?,?,?,?,0,?)',
